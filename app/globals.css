@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  @apply text-brand-ink;
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.01em;
+}
+
+body {
+  background:
+    radial-gradient(circle at 10% 0%, #ffd8cc 0%, rgba(255, 216, 204, 0) 40%),
+    radial-gradient(circle at 90% 10%, #d9ecff 0%, rgba(217, 236, 255, 0) 36%),
+    linear-gradient(180deg, #fffaf4 0%, #f6f3ec 100%);
+}
+
+.glass-card {
+  @apply border border-white/60 bg-white/75 backdrop-blur-md shadow-xl rounded-xl2;
+}
+
+.section-title {
+  @apply text-2xl sm:text-3xl font-semibold mb-4;
+}
+
+.fade-up {
+  animation: fadeUp 560ms ease-out both;
+}
+
+.fade-up-2 {
+  animation: fadeUp 720ms ease-out both;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.input {
+  @apply w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand;
+}

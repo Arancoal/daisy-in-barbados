@@ -1,0 +1,128 @@
+{
+  "title": "Daisy in Barbados",
+  "tagline": "Ocean-view 4BR gated home in Foul Bay, Saint Philip",
+  "location": "Foul Bay, Saint Philip, Barbados",
+  "host": { "name": "Omar", "isSuperhost": true, "yearsHosting": 3 },
+  "rating": 4.83,
+  "reviewCount": 23,
+  "guests": 8,
+  "bedrooms": 4,
+  "beds": 5,
+  "baths": 3,
+  "hasPool": false,
+  "heroImages": [
+    "https://a0.muscache.com/im/pictures/miso/Hosting-964035778134771306/original/aed6c2e3-9ba7-4d18-9c15-fa9359be4d01.jpeg?im_w=1200",
+    "https://a0.muscache.com/im/pictures/miso/Hosting-964035778134771306/original/9cd9fa81-087c-4ffc-af7f-cea13068d408.jpeg?im_w=1200",
+    "https://a0.muscache.com/im/pictures/miso/Hosting-964035778134771306/original/6e93a459-6ef9-466a-a328-d28d9aa07ba4.jpeg?im_w=1200",
+    "https://a0.muscache.com/im/pictures/miso/Hosting-964035778134771306/original/e57b42a3-cd84-4c6d-b5ae-a630055f5888.jpeg?im_w=1200",
+    "https://a0.muscache.com/im/pictures/miso/Hosting-964035778134771306/original/64c655b6-08e6-4f49-9b9b-ddb4b72a27a9.jpeg?im_w=1200"
+  ],
+  "description": "Relax in this beautiful 4-bedroom, 3-bathroom gated home in a quiet residential neighborhood in Saint Philip on the southeast coast. This fully furnished home includes full linens, A/C in bedrooms and common areas, and ceiling fans throughout. A 1,000-gallon potable water tank keeps the home self-sufficient during local water outages. A short 10-minute walk (or a fun trip down the '125 Steps') gets you to the beach, with local monkeys often spotted roaming the neighborhood. Bottom Bay is a 20-minute drive and the famous Crane Beach just 6 minutes away.",
+  "amenities": [
+    "Ocean view",
+    "Kitchen",
+    "Wifi",
+    "Free parking on premises",
+    "Pets allowed",
+    "Self check-in (keypad)",
+    "Air conditioning",
+    "Ceiling fans",
+    "Exterior security cameras",
+    "Carbon monoxide alarm",
+    "Smoke alarm",
+    "Gated property"
+  ],
+  "houseRules": [
+    "Check-in after 4:00 PM, checkout before 11:00 AM",
+    "8 guests maximum",
+    "No smoking inside",
+    "No large or loud gatherings"
+  ],
+  "pricing": {
+    "currency": "USD",
+    "basePrice": 245,
+    "weekendPrice": 285,
+    "cleaningFee": 75,
+    "minNights": 2,
+    "lastUpdated": "2026-07-16"
+  },
+  "pricingMode": "manual",
+  "rateApi": {
+    "provider": "",
+    "listingId": ""
+  },
+  "poolPremiumPct": 10,
+  "comps": [
+    { "name": "Ocean Breeze Villa", "area": "Foul Bay, St. Philip", "price": 310, "bedrooms": 4, "baths": 3, "hasPool": true, "distanceKm": 1.1 },
+    { "name": "Crane Bay Retreat", "area": "Crane, St. Philip", "price": 265, "bedrooms": 4, "baths": 2, "hasPool": false, "distanceKm": 3.4 },
+    { "name": "Sunset Ridge House", "area": "Silver Sands, St. Philip", "price": 290, "bedrooms": 5, "baths": 3, "hasPool": true, "distanceKm": 4.0 },
+    { "name": "Seagrape Cottage", "area": "Foul Bay, St. Philip", "price": 220, "bedrooms": 3, "baths": 2, "hasPool": false, "distanceKm": 1.8 },
+    { "name": "Atlantic Shores Home", "area": "Marley Vale, St. Philip", "price": 255, "bedrooms": 4, "baths": 3, "hasPool": false, "distanceKm": 2.6 }
+  ],
+  "blockedDates": ["2026-08-10", "2026-08-11", "2026-08-12", "2026-09-01"],
+  "marketing": {
+    "heroBadge": "Barbados coastal stay",
+    "heroHeadline": "A calm, ocean-view home for island mornings and slow sunsets.",
+    "heroIntro": "Located in Foul Bay, this gated home is set up for easy group trips, beach days, and slower island evenings.",
+    "highlightWalkText": "10-minute walk to Foul Bay",
+    "valueProps": [
+      {
+        "title": "Clear communication",
+        "body": "Ask custom questions and get direct responses from the host before your stay."
+      },
+      {
+        "title": "Flexible planning",
+        "body": "Share trip details and the host can help tailor arrival and checkout options when possible."
+      },
+      {
+        "title": "Simple inquiry flow",
+        "body": "Send your preferred dates in under a minute and the host follows up personally."
+      }
+    ],
+    "whatsappNumber": "12462405555",
+    "callNumber": "+1 (246) 240-5555",
+    "testimonials": [
+      {
+        "name": "Danielle R.",
+        "location": "Toronto, Canada",
+        "quote": "The house was spotless, spacious, and quiet. We loved the short walk to the beach each morning."
+      },
+      {
+        "name": "Marcus T.",
+        "location": "Miami, USA",
+        "quote": "Great setup for our family trip. Host communication was smooth and check-in was easy."
+      },
+      {
+        "name": "Keisha A.",
+        "location": "London, UK",
+        "quote": "Beautiful views and a peaceful neighborhood. Exactly what we wanted for a relaxing stay."
+      }
+    ],
+    "faq": [
+      {
+        "question": "How far is the beach?",
+        "answer": "Foul Bay is about a 10-minute walk from the home, with easy drive access as well."
+      },
+      {
+        "question": "How many guests can stay?",
+        "answer": "The property is set up for up to 8 guests across 4 bedrooms."
+      },
+      {
+        "question": "How do I reserve dates?",
+        "answer": "Use the inquiry form or contact buttons and the host will confirm availability and next steps."
+      }
+    ]
+  },
+  "payments": {
+    "provider": "inquiry_only",
+    "enabled": false,
+    "paymentLabel": "Reserve with card",
+    "stripePriceId": "",
+    "successUrl": "http://localhost:3000/?payment=success",
+    "cancelUrl": "http://localhost:3000/?payment=cancelled"
+  },
+  "adminAccess": {
+    "allowedEmails": []
+  },
+  "inquiries": []
+}
