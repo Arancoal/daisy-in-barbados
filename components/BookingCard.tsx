@@ -6,6 +6,9 @@ import type { Listing } from "@/lib/data";
 export default function BookingCard({ listing }: { listing: Listing }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState(2);
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [checkoutState, setCheckoutState] = useState<"idle" | "loading" | "error">("idle");
@@ -17,12 +20,15 @@ export default function BookingCard({ listing }: { listing: Listing }) {
       const res = await fetch("/api/inquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message })
+        body: JSON.stringify({ name, email, message, checkIn, checkOut, guests })
       });
       if (!res.ok) throw new Error("failed");
       setStatus("sent");
       setName("");
       setEmail("");
+      setCheckIn("");
+      setCheckOut("");
+      setGuests(2);
       setMessage("");
     } catch {
       setStatus("error");
@@ -40,7 +46,7 @@ export default function BookingCard({ listing }: { listing: Listing }) {
       const res = await fetch("/api/payments/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guestName: name, guestEmail: email, message })
+        body: JSON.stringify({ guestName: name, guestEmail: email, message, checkIn, checkOut, guests })
       });
       if (!res.ok) throw new Error("checkout failed");
       const data = (await res.json()) as { checkoutUrl?: string };
@@ -90,6 +96,27 @@ export default function BookingCard({ listing }: { listing: Listing }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="col-span-2 border border-black/15 bg-white/90 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="date"
+              value={checkIn}
+              onChange={(e) => setCheckIn(e.target.value)}
+              className="border border-black/15 bg-white/90 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="date"
+              value={checkOut}
+              onChange={(e) => setCheckOut(e.target.value)}
+              className="border border-black/15 bg-white/90 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="number"
+              min={1}
+              max={listing.guests}
+              value={guests}
+              onChange={(e) => setGuests(Number(e.target.value) || 1)}
+              className="col-span-2 border border-black/15 bg-white/90 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+              placeholder="Guests"
             />
           </div>
           <textarea

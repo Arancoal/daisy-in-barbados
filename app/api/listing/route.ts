@@ -6,7 +6,7 @@ import { readListing, updateListing } from "@/lib/data";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const listing = readListing();
+  const listing = await readListing();
   return NextResponse.json(listing);
 }
 
@@ -15,6 +15,6 @@ export async function PUT(req: NextRequest) {
   if (!patch || typeof patch !== "object") {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
-  const updated = updateListing(patch);
+  const updated = await updateListing(patch);
   return NextResponse.json(updated);
 }

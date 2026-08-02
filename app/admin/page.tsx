@@ -33,6 +33,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("pricing");
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
+  const [saveError, setSaveError] = useState("");
   const router = useRouter();
 
   useEffect(() => {
@@ -44,16 +45,42 @@ export default function AdminDashboard() {
   async function save(patch: Partial<Listing>) {
     setSaving(true);
     setSavedMsg("");
-    const res = await fetch("/api/listing", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch)
-    });
-    const updated = await res.json();
-    setListing(updated);
-    setSaving(false);
-    setSavedMsg("Saved ✓");
-    setTimeout(() => setSavedMsg(""), 2000);
+    setSaveError("");
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const res = await fetch("/api/listing", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+        signal: controller.signal
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          setSaveError("Session expired. Please log in again.");
+        } else {
+          setSaveError(data?.error || "Could not save changes.");
+        }
+        return;
+      }
+
+      setListing(data);
+      setSavedMsg("Saved ✓");
+      setTimeout(() => setSavedMsg(""), 2000);
+    } catch (err) {
+      setSaveError(
+        err instanceof DOMException && err.name === "AbortError"
+          ? "Save timed out. Check connection and try again."
+          : "Could not reach the server. Try again."
+      );
+    } finally {
+      clearTimeout(timeout);
+      setSaving(false);
+    }
   }
 
   async function logout() {
@@ -76,6 +103,7 @@ export default function AdminDashboard() {
           </div>
           <div className="flex items-center gap-4">
             {savedMsg && <span className="text-sm text-green-600">{savedMsg}</span>}
+            {saveError && <span className="text-sm text-red-600">{saveError}</span>}
             <a href="/" target="_blank" className="text-sm text-brand-subtle hover:underline" rel="noreferrer">
               View live site ↗
             </a>
@@ -203,6 +231,10 @@ function AvailabilityTab({
 }) {
   const [dates, setDates] = useState<string[]>(listing.blockedDates);
   const [newDate, setNewDate] = useState("");
+  const [icalUrl, setIcalUrl] = useState("");
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
+  const [importingIcal, setImportingIcal] = useState(false);
+  const [icalMsg, setIcalMsg] = useState("");
 
   function addDate() {
     if (newDate && !dates.includes(newDate)) {
@@ -215,11 +247,38 @@ function AvailabilityTab({
     setDates(dates.filter((x) => x !== d));
   }
 
+  async function importIcal() {
+    if (!icalUrl.trim()) {
+      setIcalMsg("Enter an iCal URL first.");
+      return;
+    }
+
+    setImportingIcal(true);
+    setIcalMsg("");
+
+    const res = await fetch("/api/availability/import-ical", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ icalUrl: icalUrl.trim(), mode: importMode })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    setImportingIcal(false);
+
+    if (!res.ok) {
+      setIcalMsg(data?.error || "Could not import iCal.");
+      return;
+    }
+
+    setDates(Array.isArray(data?.blockedDates) ? data.blockedDates : dates);
+    setIcalMsg(`Imported ${data?.importedCount || 0} blocked dates from iCal.`);
+  }
+
   return (
     <Card maxWidth="max-w-2xl">
       <h2 className="text-lg font-semibold mb-4">Blocked dates</h2>
       <p className="text-sm text-brand-subtle mb-4">
-        Dates guests won&apos;t be able to request. Connect an iCal sync later if you want automatic Airbnb availability sync.
+        Dates guests won&apos;t be able to request. You can also import blocked dates from an Airbnb iCal feed.
       </p>
       <div className="flex gap-2 mb-4">
         <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className="input" />
@@ -238,6 +297,53 @@ function AvailabilityTab({
         ))}
         {dates.length === 0 && <p className="text-sm text-brand-subtle">No blocked dates.</p>}
       </ul>
+
+      <div className="mt-6 border-t pt-5">
+        <h3 className="text-base font-semibold mb-2">Import Airbnb iCal</h3>
+        <p className="text-xs text-brand-subtle mb-3">
+          Paste the iCal export URL from Airbnb. Merge keeps existing blocked dates, Replace overwrites them.
+        </p>
+
+        <Field label="iCal URL">
+          <input
+            value={icalUrl}
+            onChange={(e) => setIcalUrl(e.target.value)}
+            placeholder="https://.../calendar.ics"
+            className="input"
+          />
+        </Field>
+
+        <div className="flex flex-wrap gap-4 mb-4 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              checked={importMode === "merge"}
+              onChange={() => setImportMode("merge")}
+            />
+            Merge with existing blocked dates
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              checked={importMode === "replace"}
+              onChange={() => setImportMode("replace")}
+            />
+            Replace blocked dates
+          </label>
+        </div>
+
+        <button
+          type="button"
+          onClick={importIcal}
+          disabled={importingIcal}
+          className="border rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
+        >
+          {importingIcal ? "Importing..." : "Import iCal now"}
+        </button>
+
+        {icalMsg && <p className="text-sm text-brand-subtle mt-3">{icalMsg}</p>}
+      </div>
+
       <SaveButton saving={saving} onClick={() => save({ blockedDates: dates })} />
     </Card>
   );
@@ -524,6 +630,98 @@ function AccessTab({
   const [emailsText, setEmailsText] = useState(
     (listing.adminAccess?.allowedEmails || []).join("\n")
   );
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordMsg, setPasswordMsg] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const [userPassword, setUserPassword] = useState("");
+  const [userPasswordConfirm, setUserPasswordConfirm] = useState("");
+  const [userPasswordSaving, setUserPasswordSaving] = useState(false);
+  const [userPasswordMsg, setUserPasswordMsg] = useState("");
+
+  function generateStrongPassword() {
+    const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*";
+    const bytes = new Uint32Array(16);
+    crypto.getRandomValues(bytes);
+    let result = "";
+    for (let i = 0; i < bytes.length; i += 1) {
+      result += charset[bytes[i] % charset.length];
+    }
+    setNewPassword(result);
+    setConfirmPassword(result);
+    setPasswordMsg("Generated a temporary password. Save it in your password manager.");
+  }
+
+  async function updatePassword() {
+    if (newPassword.length < 10) {
+      setPasswordMsg("New password must be at least 10 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordMsg("New password and confirmation do not match.");
+      return;
+    }
+
+    setPasswordSaving(true);
+    setPasswordMsg("");
+
+    const res = await fetch("/api/admin/password", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+
+    setPasswordSaving(false);
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setPasswordMsg(data?.error || "Could not update password");
+      return;
+    }
+
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordMsg("Password updated successfully.");
+  }
+
+  async function setPerAdminPassword() {
+    if (!userEmail.trim()) {
+      setUserPasswordMsg("Select an admin email first.");
+      return;
+    }
+    if (userPassword.length < 10) {
+      setUserPasswordMsg("Password must be at least 10 characters.");
+      return;
+    }
+    if (userPassword !== userPasswordConfirm) {
+      setUserPasswordMsg("Password and confirmation do not match.");
+      return;
+    }
+
+    setUserPasswordSaving(true);
+    setUserPasswordMsg("");
+
+    const res = await fetch("/api/admin/users/password", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: userEmail, newPassword: userPassword })
+    });
+
+    setUserPasswordSaving(false);
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setUserPasswordMsg(data?.error || "Could not set per-admin password.");
+      return;
+    }
+
+    setUserPassword("");
+    setUserPasswordConfirm("");
+    setUserPasswordMsg(`Password updated for ${userEmail}.`);
+  }
 
   return (
     <Card maxWidth="max-w-2xl">
@@ -551,6 +749,7 @@ function AccessTab({
         onClick={() =>
           save({
             adminAccess: {
+              ...(listing.adminAccess || {}),
               allowedEmails: emailsText
                 .split("\n")
                 .map((line) => line.trim().toLowerCase())
@@ -559,6 +758,110 @@ function AccessTab({
           })
         }
       />
+
+      <div className="mt-8 border-t pt-6">
+        <h3 className="text-base font-semibold mb-3">Reset admin password</h3>
+        <p className="text-sm text-brand-subtle mb-4">
+          This updates the shared admin password used at sign-in. Existing sessions stay active until they expire.
+        </p>
+
+        <Field label="Current password">
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className="input"
+          />
+        </Field>
+
+        <Field label="New password (min 10 characters)">
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="input"
+          />
+        </Field>
+
+        <Field label="Confirm new password">
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="input"
+          />
+        </Field>
+
+        <div className="flex flex-wrap gap-3 items-center">
+          <button
+            onClick={updatePassword}
+            disabled={passwordSaving}
+            className="bg-brand hover:bg-brand-dark text-white font-medium rounded-lg px-5 py-2.5 transition disabled:opacity-60"
+          >
+            {passwordSaving ? "Updating..." : "Update password"}
+          </button>
+          <button
+            onClick={generateStrongPassword}
+            type="button"
+            className="border rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50"
+          >
+            Generate strong password
+          </button>
+        </div>
+
+        {passwordMsg && <p className="text-sm mt-3 text-brand-subtle">{passwordMsg}</p>}
+      </div>
+
+      <div className="mt-8 border-t pt-6">
+        <h3 className="text-base font-semibold mb-3">Per-admin passwords</h3>
+        <p className="text-sm text-brand-subtle mb-4">
+          Set individual passwords per allowed admin email. If not set, the shared password still works.
+        </p>
+
+        <Field label="Admin email">
+          <select
+            value={userEmail}
+            onChange={(e) => setUserEmail(e.target.value)}
+            className="input"
+          >
+            <option value="">Select admin email</option>
+            {(listing.adminAccess?.allowedEmails || []).map((email) => (
+              <option key={email} value={email}>
+                {email}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="New per-admin password (min 10 characters)">
+          <input
+            type="password"
+            value={userPassword}
+            onChange={(e) => setUserPassword(e.target.value)}
+            className="input"
+          />
+        </Field>
+
+        <Field label="Confirm per-admin password">
+          <input
+            type="password"
+            value={userPasswordConfirm}
+            onChange={(e) => setUserPasswordConfirm(e.target.value)}
+            className="input"
+          />
+        </Field>
+
+        <button
+          type="button"
+          onClick={setPerAdminPassword}
+          disabled={userPasswordSaving}
+          className="bg-brand hover:bg-brand-dark text-white font-medium rounded-lg px-5 py-2.5 transition disabled:opacity-60"
+        >
+          {userPasswordSaving ? "Saving..." : "Set per-admin password"}
+        </button>
+
+        {userPasswordMsg && <p className="text-sm mt-3 text-brand-subtle">{userPasswordMsg}</p>}
+      </div>
     </Card>
   );
 }
@@ -573,10 +876,85 @@ function PaymentsTab({
   saving: boolean;
 }) {
   const [payments, setPayments] = useState(listing.payments);
+  const [validatingStripe, setValidatingStripe] = useState(false);
+  const [stripeValidationMsg, setStripeValidationMsg] = useState("");
+  const [configMsg, setConfigMsg] = useState("");
+  const [paymentConfig, setPaymentConfig] = useState<{
+    siteBaseUrl: string;
+    siteBaseConfigured: boolean;
+    successUrlDefault: string;
+    cancelUrlDefault: string;
+    webhookUrl: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/payments/config")
+      .then((r) => r.json())
+      .then((cfg) => {
+        setPaymentConfig(cfg);
+
+        setPayments((current) => {
+          const next = { ...current };
+          if (!current.successUrl || current.successUrl.includes("localhost")) {
+            next.successUrl = cfg.successUrlDefault;
+          }
+          if (!current.cancelUrl || current.cancelUrl.includes("localhost")) {
+            next.cancelUrl = cfg.cancelUrlDefault;
+          }
+          return next;
+        });
+      })
+      .catch(() => {
+        setConfigMsg("Could not load payment defaults.");
+      });
+  }, []);
+
   const latestInquiries = [...listing.inquiries]
     .slice()
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 15);
+
+  async function validateStripe() {
+    setValidatingStripe(true);
+    setStripeValidationMsg("");
+
+    const res = await fetch("/api/payments/validate", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    setValidatingStripe(false);
+
+    if (!res.ok || !data?.ok) {
+      setStripeValidationMsg(data?.error || "Stripe validation failed");
+      return;
+    }
+
+    const amount =
+      typeof data.unitAmount === "number"
+        ? `${(data.unitAmount / 100).toFixed(2)} ${String(data.currency || "").toUpperCase()}`
+        : "n/a";
+    const recurring = data.recurring ? "recurring" : "one-time";
+    const webhookHint = data.webhookUrlHint ? ` | webhook: ${data.webhookUrlHint}` : "";
+
+    setStripeValidationMsg(`Connected: ${data.productName} (${amount}, ${recurring})${webhookHint}`);
+  }
+
+  async function copyToClipboard(text: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setConfigMsg(`${label} copied.`);
+    } catch {
+      setConfigMsg(`Could not copy ${label.toLowerCase()}.`);
+    }
+  }
+
+  function applySuggestedReturnUrls() {
+    if (!paymentConfig) return;
+    setPayments((current) => ({
+      ...current,
+      successUrl: paymentConfig.successUrlDefault,
+      cancelUrl: paymentConfig.cancelUrlDefault
+    }));
+    setConfigMsg("Applied suggested success/cancel URLs.");
+  }
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -652,6 +1030,46 @@ function PaymentsTab({
         Also set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in your environment before enabling Stripe mode.
       </div>
 
+      {paymentConfig && (
+        <div className="text-xs text-brand-subtle mb-4 rounded-lg bg-blue-50 p-3 border border-blue-200 space-y-2">
+          <p>
+            Site base URL: {paymentConfig.siteBaseUrl}
+            {!paymentConfig.siteBaseConfigured && " (derived from current request; set SITE_BASE_URL in production)"}
+          </p>
+          <p>Stripe webhook endpoint: {paymentConfig.webhookUrl}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => copyToClipboard(paymentConfig.webhookUrl, "Webhook URL")}
+              className="border rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-white"
+            >
+              Copy webhook URL
+            </button>
+            <button
+              type="button"
+              onClick={applySuggestedReturnUrls}
+              className="border rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-white"
+            >
+              Use suggested success/cancel URLs
+            </button>
+          </div>
+        </div>
+      )}
+
+      {configMsg && <p className="text-xs text-brand-subtle mb-3">{configMsg}</p>}
+
+      <div className="flex items-center gap-3 mb-4">
+        <button
+          type="button"
+          onClick={validateStripe}
+          disabled={validatingStripe}
+          className="border rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
+        >
+          {validatingStripe ? "Validating..." : "Validate Stripe setup"}
+        </button>
+        {stripeValidationMsg && <p className="text-sm text-brand-subtle">{stripeValidationMsg}</p>}
+      </div>
+
       <SaveButton saving={saving} onClick={() => save({ payments })} />
       </Card>
 
@@ -687,6 +1105,12 @@ function PaymentsTab({
                 </span>
               </div>
               <p className="text-brand-subtle">{new Date(item.date).toLocaleString()}</p>
+              {(item.checkIn || item.checkOut || typeof item.guests === "number") && (
+                <p className="text-brand-subtle mt-1">
+                  Stay: {item.checkIn || "n/a"} to {item.checkOut || "n/a"}
+                  {typeof item.guests === "number" ? ` · ${item.guests} guests` : ""}
+                </p>
+              )}
               <p className="mt-1">{item.message}</p>
               {typeof item.paymentAmount === "number" && (
                 <p className="text-brand-subtle mt-1">
@@ -741,6 +1165,9 @@ function InquiriesTab({ listing }: { listing: Listing }) {
       "date",
       "name",
       "email",
+      "checkIn",
+      "checkOut",
+      "guests",
       "source",
       "paymentStatus",
       "paymentAmount",
@@ -753,6 +1180,9 @@ function InquiriesTab({ listing }: { listing: Listing }) {
       item.date,
       item.name,
       item.email,
+      item.checkIn || "",
+      item.checkOut || "",
+      typeof item.guests === "number" ? String(item.guests) : "",
       item.source,
       item.paymentStatus,
       typeof item.paymentAmount === "number" ? (item.paymentAmount / 100).toFixed(2) : "",
@@ -862,6 +1292,12 @@ function InquiriesTab({ listing }: { listing: Listing }) {
                 </span>
               </div>
               <p className="text-brand-subtle">{new Date(item.date).toLocaleString()}</p>
+              {(item.checkIn || item.checkOut || typeof item.guests === "number") && (
+                <p className="text-brand-subtle mt-1">
+                  Stay: {item.checkIn || "n/a"} to {item.checkOut || "n/a"}
+                  {typeof item.guests === "number" ? ` · ${item.guests} guests` : ""}
+                </p>
+              )}
               <p className="mt-1 whitespace-pre-line">{item.message}</p>
               {typeof item.paymentAmount === "number" && (
                 <p className="text-brand-subtle mt-1">

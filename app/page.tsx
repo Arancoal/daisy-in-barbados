@@ -8,8 +8,8 @@ type HomeProps = {
   };
 };
 
-export default function Home({ searchParams }: HomeProps) {
-  const listing = readListing();
+export default async function Home({ searchParams }: HomeProps) {
+  const listing = await readListing();
   const paymentParam = searchParams?.payment;
   const marketing = listing.marketing;
   const [mainImg, ...restImgs] = listing.heroImages;

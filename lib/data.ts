@@ -1,7 +1,11 @@
 import fs from "fs";
 import path from "path";
+import { Redis } from "@upstash/redis";
 
 const DATA_PATH = path.join(process.cwd(), "data", "listing.json");
+const KV_KEY = "listing:data";
+
+let redisClient: Redis | null = null;
 
 export type Comp = {
   name: string;
@@ -47,6 +51,12 @@ export type PaymentSettings = {
 
 export type AdminAccess = {
   allowedEmails: string[];
+  passwordHash?: string;
+  adminUsers?: Array<{
+    email: string;
+    passwordHash: string;
+    active?: boolean;
+  }>;
 };
 
 export type Inquiry = {
@@ -55,6 +65,9 @@ export type Inquiry = {
   email: string;
   message: string;
   date: string;
+  checkIn?: string;
+  checkOut?: string;
+  guests?: number;
   source: "form" | "stripe_checkout";
   paymentStatus: "none" | "pending" | "paid" | "failed";
   paymentProvider?: "stripe";
@@ -99,40 +112,88 @@ export type Listing = {
   inquiries: Inquiry[];
 };
 
-export function readListing(): Listing {
+function readListingFromFile(): Listing {
   const raw = fs.readFileSync(DATA_PATH, "utf-8");
   return JSON.parse(raw);
 }
 
-export function writeListing(data: Listing) {
+function writeListingToFile(data: Listing) {
   fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2), "utf-8");
 }
 
-export function updateListing(patch: Partial<Listing>): Listing {
-  const current = readListing();
+function isRedisConfigured(): boolean {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  return Boolean(url && token);
+}
+
+function getRedisClient(): Redis {
+  if (redisClient) return redisClient;
+
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+
+  if (!url || !token) {
+    throw new Error("Missing Upstash Redis credentials");
+  }
+
+  redisClient = new Redis({
+    url,
+    token
+  });
+  return redisClient;
+}
+
+export async function readListing(): Promise<Listing> {
+  if (!isRedisConfigured()) {
+    return readListingFromFile();
+  }
+
+  const redis = getRedisClient();
+  const fromKv = await redis.get<Listing>(KV_KEY);
+  if (fromKv) return fromKv;
+
+  // First run on KV: bootstrap from local seed file.
+  const seeded = readListingFromFile();
+  await redis.set(KV_KEY, seeded);
+  return seeded;
+}
+
+export async function writeListing(data: Listing): Promise<void> {
+  if (!isRedisConfigured()) {
+    writeListingToFile(data);
+    return;
+  }
+
+  const redis = getRedisClient();
+  await redis.set(KV_KEY, data);
+}
+
+export async function updateListing(patch: Partial<Listing>): Promise<Listing> {
+  const current = await readListing();
   const next = { ...current, ...patch };
-  writeListing(next);
+  await writeListing(next);
   return next;
 }
 
-export function appendInquiry(inquiry: Inquiry): Listing {
-  const listing = readListing();
+export async function appendInquiry(inquiry: Inquiry): Promise<Listing> {
+  const listing = await readListing();
   listing.inquiries.push(inquiry);
-  writeListing(listing);
+  await writeListing(listing);
   return listing;
 }
 
-export function updateInquiryById(
+export async function updateInquiryById(
   inquiryId: string,
   patch: Partial<Inquiry>
-): { listing: Listing; found: boolean } {
-  const listing = readListing();
+): Promise<{ listing: Listing; found: boolean }> {
+  const listing = await readListing();
   const idx = listing.inquiries.findIndex((q) => q.id === inquiryId);
   if (idx === -1) {
     return { listing, found: false };
   }
 
   listing.inquiries[idx] = { ...listing.inquiries[idx], ...patch };
-  writeListing(listing);
+  await writeListing(listing);
   return { listing, found: true };
 }

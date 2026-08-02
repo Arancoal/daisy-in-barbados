@@ -2,7 +2,11 @@
   "title": "Daisy in Barbados",
   "tagline": "Ocean-view 4BR gated home in Foul Bay, Saint Philip",
   "location": "Foul Bay, Saint Philip, Barbados",
-  "host": { "name": "Omar", "isSuperhost": true, "yearsHosting": 3 },
+  "host": {
+    "name": "Omar",
+    "isSuperhost": true,
+    "yearsHosting": 3
+  },
   "rating": 4.83,
   "reviewCount": 23,
   "guests": 8,
@@ -53,13 +57,58 @@
   },
   "poolPremiumPct": 10,
   "comps": [
-    { "name": "Ocean Breeze Villa", "area": "Foul Bay, St. Philip", "price": 310, "bedrooms": 4, "baths": 3, "hasPool": true, "distanceKm": 1.1 },
-    { "name": "Crane Bay Retreat", "area": "Crane, St. Philip", "price": 265, "bedrooms": 4, "baths": 2, "hasPool": false, "distanceKm": 3.4 },
-    { "name": "Sunset Ridge House", "area": "Silver Sands, St. Philip", "price": 290, "bedrooms": 5, "baths": 3, "hasPool": true, "distanceKm": 4.0 },
-    { "name": "Seagrape Cottage", "area": "Foul Bay, St. Philip", "price": 220, "bedrooms": 3, "baths": 2, "hasPool": false, "distanceKm": 1.8 },
-    { "name": "Atlantic Shores Home", "area": "Marley Vale, St. Philip", "price": 255, "bedrooms": 4, "baths": 3, "hasPool": false, "distanceKm": 2.6 }
+    {
+      "name": "Ocean Breeze Villa",
+      "area": "Foul Bay, St. Philip",
+      "price": 310,
+      "bedrooms": 4,
+      "baths": 3,
+      "hasPool": true,
+      "distanceKm": 1.1
+    },
+    {
+      "name": "Crane Bay Retreat",
+      "area": "Crane, St. Philip",
+      "price": 265,
+      "bedrooms": 4,
+      "baths": 2,
+      "hasPool": false,
+      "distanceKm": 3.4
+    },
+    {
+      "name": "Sunset Ridge House",
+      "area": "Silver Sands, St. Philip",
+      "price": 290,
+      "bedrooms": 5,
+      "baths": 3,
+      "hasPool": true,
+      "distanceKm": 4
+    },
+    {
+      "name": "Seagrape Cottage",
+      "area": "Foul Bay, St. Philip",
+      "price": 220,
+      "bedrooms": 3,
+      "baths": 2,
+      "hasPool": false,
+      "distanceKm": 1.8
+    },
+    {
+      "name": "Atlantic Shores Home",
+      "area": "Marley Vale, St. Philip",
+      "price": 255,
+      "bedrooms": 4,
+      "baths": 3,
+      "hasPool": false,
+      "distanceKm": 2.6
+    }
   ],
-  "blockedDates": ["2026-08-10", "2026-08-11", "2026-08-12", "2026-09-01"],
+  "blockedDates": [
+    "2026-08-10",
+    "2026-08-11",
+    "2026-08-12",
+    "2026-09-01"
+  ],
   "marketing": {
     "heroBadge": "Barbados coastal stay",
     "heroHeadline": "A calm, ocean-view home for island mornings and slow sunsets.",
@@ -122,7 +171,11 @@
     "cancelUrl": "http://localhost:3000/?payment=cancelled"
   },
   "adminAccess": {
-    "allowedEmails": []
+    "allowedEmails": [
+      "natescott42@gmail.com",
+      "omarjackman@hotmail.com"
+    ],
+    "passwordHash": "140f0f1739a7262d6ee7f1d69982f2c5:a179c36e257a2a201d6ba3c8d9c78e9697bfd30c5871a81375913dc0528e3362082e7989d1a7c80c0edfdee1195c95fad0ba486ca3cd73b8ff9c6daedd9d4717"
   },
   "inquiries": []
 }

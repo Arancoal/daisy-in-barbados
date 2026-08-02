@@ -7,15 +7,17 @@ A standalone website for this Airbnb listing, with a password-protected admin pa
 - **Public site** (`/`) — Airbnb-style hero gallery, description, amenities, house rules, and a booking-inquiry form (visitors submit their dates/contact info; it doesn't take payments or sync a live calendar to Airbnb).
 - **Admin panel** (`/admin`, password-protected):
   - **Pricing** — base rate, weekend rate, cleaning fee, minimum nights.
-  - **Availability** — manually block dates.
+  - **Availability** — manually block dates or import blocked dates from an Airbnb iCal feed.
   - **Photos** — add/remove/reorder image URLs, first one is the hero image.
   - **Description & Amenities** — edit listing copy, amenity list, and a "has pool" flag.
   - **Marketing** — edit hero text, WhatsApp/call buttons, Why Book Direct cards, testimonials, and FAQ.
   - **Admin Access** — manage allowed admin email(s) that are permitted to sign in and edit.
+  - **Per-admin passwords** — assign individual passwords to specific allowed admin emails.
+  - **Password Reset** — rotate the shared admin password directly from Admin Access (current password required).
   - **Payments** — keep inquiry-only mode or enable Stripe Checkout (hosted card payment button).
   - **Inquiries** — search/filter all leads and payment statuses, then export CSV.
   - **Rate Suggestions** — see below.
-  - All changes save to `data/listing.json`, which the public site reads from — no rebuild/redeploy needed to change a price.
+  - In production (Vercel + Upstash Redis), all changes persist in Redis with no rebuild/redeploy needed to change pricing/content.
 
 ## Rate suggestions: important note on Airbnb scraping
 
@@ -45,12 +47,24 @@ Edit `.env.local`:
 ADMIN_PASSWORD=pick-a-real-password
 SESSION_SECRET=any-long-random-string
 STRIPE_SECRET_KEY=sk_live_or_test_key_here
+RESEND_API_KEY=re_xxx
+NOTIFY_EMAIL_FROM=bookings@daisyinbarbados.com
+NOTIFY_EMAIL_TO=owner@example.com,client@example.com
+SITE_BASE_URL=https://daisyinbarbados.com
+UPSTASH_REDIS_REST_URL=...
+UPSTASH_REDIS_REST_TOKEN=...
 ```
 
 Then in `/admin` -> `Admin Access`, add one or more allowed admin emails. Login requires both:
 
 - approved admin email
 - admin password
+
+Password management:
+
+- To rotate/reset the admin password, go to `/admin` -> `Admin Access` -> `Reset admin password`.
+- The reset stores a secure hash in data storage and takes priority over `ADMIN_PASSWORD` afterward.
+- To assign a password for one specific admin email, use `/admin` -> `Admin Access` -> `Per-admin passwords`.
 
 If you enable Stripe Checkout in the admin panel:
 
@@ -69,18 +83,33 @@ Payment status tracking:
 - The webhook marks it as paid (or failed/expired).
 - You can view recent inquiry/payment statuses in `/admin` -> Payments.
 
+Email + calendar notifications (optional):
+
+- If `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`, and `NOTIFY_EMAIL_TO` are set, the app sends:
+  - new inquiry notifications
+  - payment-received notifications from Stripe webhooks
+- If check-in/check-out dates are provided, an `.ics` calendar attachment is included for quick import.
+
 Visit `http://localhost:3000` for the public site and `http://localhost:3000/admin` for the admin panel.
 
 ## Deploying
 
-This is a standard Next.js app — it deploys as-is to Vercel, Netlify, Render, or any Node host. Two things to set for production:
+This is a standard Next.js app — it deploys as-is to Vercel, Netlify, Render, or any Node host.
+
+For **Vercel production persistence**, set:
 
 - Environment variables `ADMIN_PASSWORD` and `SESSION_SECRET` (don't reuse the demo values).
-- `data/listing.json` is read/written on the server's local disk. That's fine on a traditional Node server (Render, a VPS, etc.), but **won't persist on serverless platforms with an ephemeral filesystem** (e.g. Vercel's default deploy) — writes from the admin panel would be lost on the next deploy/cold start. If deploying to Vercel, swap `lib/data.ts` for a small hosted database (Vercel KV, Postgres, Supabase, etc.) — the function signatures (`readListing`/`writeListing`/`updateListing`) are the only thing that needs to change; nothing else in the app touches the file directly.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from Vercel Redis/Upstash integration).
+
+How it works now:
+
+- Local development without Redis env vars: reads/writes `data/listing.json`.
+- Vercel with Redis env vars: reads/writes Redis key `listing:data`.
+- First Redis run auto-seeds from `data/listing.json`.
 
 ## Notes / suggested next steps
 
 - The photos tab takes image URLs; for direct file uploads (drag-and-drop from the host's phone/computer) you'd add an upload endpoint plus storage (e.g. Cloudinary, S3, Vercel Blob).
-- The booking form currently stores inquiries in `listing.json` (`inquiries` array) rather than emailing them — wire up an email service (Resend, Postmark, etc.) in `app/api/inquiry/route.ts` if the host wants email notifications.
-- Availability is manual; if you want it to always match the real Airbnb calendar, Airbnb does publish an iCal export URL per listing (Settings → Availability → "Export calendar") that this app could poll and merge into `blockedDates` — that's a legitimate, ToS-friendly way to sync availability (unlike scraping prices).
-- Auth is a single shared admin password — fine for one host, but swap for real accounts (e.g. NextAuth) if more than one person needs separate logins.
+- Inquiry and payment emails are already wired via Resend if `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`, and `NOTIFY_EMAIL_TO` are set.
+- Airbnb iCal import is available in `/admin` -> `Availability` and can merge or replace blocked dates.
+- For stronger multi-user auth, move next to fully separate accounts + MFA (e.g. NextAuth/Auth.js).

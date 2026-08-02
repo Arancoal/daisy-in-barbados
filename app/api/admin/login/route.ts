@@ -7,25 +7,38 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = body?.password;
+  const listing = await readListing();
 
-  if (!email) {
-    return NextResponse.json({ error: "Admin email is required" }, { status: 400 });
-  }
-
-  if (typeof password !== "string" || !checkPassword(password)) {
-    return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
-  }
-
-  const listing = readListing();
   const configuredEmails = listing.adminAccess?.allowedEmails || [];
   const allowedEmails = configuredEmails.map((x) => x.trim().toLowerCase()).filter(Boolean);
 
-  // Legacy fallback so existing installs can still log in before adding an allowlist.
-  if (allowedEmails.length > 0 && !allowedEmails.includes(email)) {
+  const hasAllowlist = allowedEmails.length > 0;
+  if (hasAllowlist && !email) {
+    return NextResponse.json({ error: "Admin email is required" }, { status: 400 });
+  }
+
+  // First-run fallback: if allowlist is empty, allow password-only login.
+  if (hasAllowlist && !allowedEmails.includes(email)) {
     return NextResponse.json({ error: "This email is not allowed for admin access" }, { status: 403 });
   }
 
-  const token = await createSessionToken(email);
+  const adminUsers = listing.adminAccess?.adminUsers || [];
+  const matchedUser = adminUsers.find(
+    (user) => user.email.trim().toLowerCase() === email && user.active !== false
+  );
+
+  const passwordValid =
+    typeof password === "string" &&
+    (matchedUser
+      ? checkPassword(password, { passwordHash: matchedUser.passwordHash })
+      : checkPassword(password, { passwordHash: listing.adminAccess?.passwordHash }));
+
+  if (!passwordValid) {
+    return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
+  }
+
+  const sessionEmail = email || "first-run-admin@local";
+  const token = await createSessionToken(sessionEmail);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
